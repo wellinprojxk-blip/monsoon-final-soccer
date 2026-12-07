@@ -189,31 +189,35 @@ export function drawPassArc(ctx, game) {
   const ball = game.ball;
   const target = arc.player;
   const a = project(ball.x, ball.z, ball.y);
-  const b = project(target.x, target.z, 1.0);
+  const feet = project(target.x, target.z, 0);
+  // The arc lands exactly on the receiver's boots, never on his body.
+  const b = { x: feet.x, y: feet.y - 2 * feet.scale };
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const span = Math.hypot(dx, dy);
   const midX = (a.x + b.x) / 2;
-  const midY = Math.min(a.y, b.y) - 62;
-  const alpha = Math.min(1, arc.life / arc.max) * 0.9;
+  const midY = Math.min(a.y, b.y) - Math.min(46, 16 + span * 0.14);
+  const alpha = Math.min(1, arc.life / arc.max) * 0.72;
+  const warm = arc.team === 0;
   ctx.save();
-  ctx.setLineDash([7, 8]);
-  ctx.shadowColor = arc.team === 0 ? 'rgba(255,196,64,0.9)' : 'rgba(120,196,255,0.9)';
-  ctx.shadowBlur = 12;
-  ctx.strokeStyle = arc.team === 0 ? `rgba(255,214,90,${alpha})` : `rgba(150,214,255,${alpha})`;
-  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.setLineDash([5, 6]);
+  ctx.shadowColor = warm ? 'rgba(255,196,64,0.55)' : 'rgba(120,196,255,0.55)';
+  ctx.shadowBlur = 6;
+  ctx.strokeStyle = warm ? `rgba(255,212,96,${alpha})` : `rgba(158,216,255,${alpha})`;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.moveTo(a.x, a.y);
   ctx.quadraticCurveTo(midX, midY, b.x, b.y);
   ctx.stroke();
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
   ctx.setLineDash([]);
-  // Landing ring under the receiver.
+  // Small landing ring under the receiver's feet.
   const ring = project(target.x, target.z, 0);
-  ctx.strokeStyle = arc.team === 0 ? `rgba(255,214,120,${alpha * 0.9})` : `rgba(150,210,255,${alpha * 0.9})`;
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = warm ? `rgba(255,214,120,${alpha * 0.85})` : `rgba(150,210,255,${alpha * 0.85})`;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.ellipse(ring.x, ring.y, 22 * ring.scale, 8 * ring.scale, 0, 0, Math.PI * 2);
+  ctx.ellipse(ring.x, ring.y, 12 * ring.scale, 4.4 * ring.scale, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 }

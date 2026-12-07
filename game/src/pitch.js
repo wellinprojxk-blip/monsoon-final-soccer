@@ -258,7 +258,7 @@ export function drawStands(ctx, time, hype = 0) {
   ctx.font = 'bold 12px "Arial Black", "DejaVu Sans", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('STADION GELORA HUJAN  \u2022  MONSOON CUP FINAL  \u2022  PELANGI FC  v  PETIR UNITED', W / 2, 305);
+  ctx.fillText('STADION GELORA HUJAN  \u2022  MONSOON CUP FINAL', W / 2, 305);
   ctx.fillStyle = 'rgba(255,122,26,0.9)';
   ctx.fillRect(24, 294, 120, 4);
   ctx.fillStyle = 'rgba(64,120,220,0.9)';

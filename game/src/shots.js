@@ -70,27 +70,28 @@ function cover(game) {
   m.press = [62, 44];
   m.possessionTeam = 0;
 
-  const arif = put(pel, 8, -2, 13, 1, 68);
-  put(pel, 4, -12, 12, 1, 88);
-  put(pel, 5, -7, 31.5, 1, 91);
-  put(pel, 1, -28, 21.4, 1, 100);
-  const dewa = put(pel, 9, 27, 20.5, 1, 76);
-  put(pet, 1, 30.2, 22.6, -1, 100);
-  put(pet, 3, 24.5, 15, -1, 83);
-  put(pet, 6, 23, 33, -1, 79);
-  put(pet, 7, 13, 23, -1, 86);
-  put(pet, 10, 1, 19, -1, 90);
+  // Spread across the whole visible pitch: 10 of 10 players in frame, none overlapping.
+  const arif = put(pel, 8, -14, 7, 1, 68);
+  put(pel, 4, -23.5, 12, 1, 88);
+  put(pel, 5, -9, 24, 1, 91);
+  put(pel, 1, -28.5, 21.6, 1, 100);
+  const dewa = put(pel, 9, 17, 20, 1, 76);
+  put(pet, 1, 30.4, 22.4, -1, 100);
+  put(pet, 3, 26.5, 27, -1, 83);
+  put(pet, 6, 9.5, 28.5, -1, 79);
+  put(pet, 7, 21.5, 9, -1, 86);
+  put(pet, 10, -2, 28.5, -1, 90);
 
   const ball = game.ball;
-  ball.x = 9;
-  ball.z = 16.5;
-  ball.y = 1.38;
+  ball.x = 1.5;
+  ball.z = 13.5;
+  ball.y = 1.32;
   ball.vx = 15.4;
-  ball.vz = 2.8;
+  ball.vz = 2.6;
   ball.vy = 0.6;
   ball.owner = null;
   ball.lastKicker = arif;
-  trailArc(ball, -1.4, 13.4, 9, 16.5, 1.5, 8);
+  trailArc(ball, -8.6, 8.5, 1.5, 13.5, 1.5, 8);
   game.passArc = { player: dewa, team: 0, life: 1.55, max: 1.9 };
   game.controlled = arif;
   game.hype = 0.18;
@@ -171,12 +172,22 @@ function freekick(game) {
     taker.fz = -0.28;
   }
   const dewa = byNum(game.teams[0], 9);
-  if (dewa) dewa.stamina = 57;
+  if (dewa) {
+    dewa.stamina = 57;
+    // Out of the bottom crop, waiting at the far post inside the zoomed frame.
+    dewa.x = 27.4;
+    dewa.z = 30.6;
+    dewa.vx = dewa.vz = 0;
+    dewa.fx = 1;
+    dewa.fz = 0;
+  }
   const iwan = byNum(game.teams[1], 7);
   if (iwan) iwan.stamina = 49;
 
   game.freeKickCurl = 0.62;
   game.aimPreview = { x: PITCH.halfW - 0.6, z: PITCH.centreZ + 4.4 };
+  // Close-up on the taker, the wall and the goal — a different frame from the wide cover.
+  game.cameraOverride = { zoom: 3.2, fx: 920, fy: 288 };
   game.mode = 'freekick';
   game.hype = 0.3;
   game.banner = null;
