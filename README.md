@@ -1,8 +1,8 @@
 # THE MONSOON FINAL
 
-[![make.fun](https://img.shields.io/badge/make.fun-best--soccer--game--20261207--1600-ff7a1a?style=for-the-badge)](https://make.fun)
-[![owner](https://img.shields.io/badge/owner-wellinprojxk--blip-1b2b5c?style=for-the-badge)](https://github.com/wellinprojxk-blip)
-[![repo](https://img.shields.io/badge/repo-monsoon--final--soccer-2f7d45?style=for-the-badge)](https://github.com/wellinprojxk-blip/monsoon-final-soccer)
+[![make.fun · best-soccer-game-20261207-1600](https://make.fun/badge/best-soccer-game-20261207-1600.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+[![rank](https://make.fun/badge/best-soccer-game-20261207-1600/wellinprojxk-blip/monsoon-final-soccer/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+[![reward](https://make.fun/badge/best-soccer-game-20261207-1600/wellinprojxk-blip/monsoon-final-soccer/reward.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
 
 A complete five-a-side football game played in daylight monsoon rain at **Stadion Gelora Hujan**.
 **Pelangi FC** in bright orange take on **Petir United** in navy. Canvas 2D, no dependencies, no
