@@ -35,7 +35,7 @@ const TEAM_BLUEPRINT = [
     gkColor: '#b8f0d4',
     attack: -1,
     players: [
-      { num: 1, name: 'Yoga Pradana', role: 'GK' },
+      { num: 12, name: 'Yoga Pradana', role: 'GK' },
       { num: 3, name: 'Gilang Ramadhan', role: 'DF' },
       { num: 6, name: 'Hendra Kusuma', role: 'DF' },
       { num: 7, name: 'Iwan Setiawan', role: 'MF' },
@@ -663,7 +663,10 @@ export function drawPlayer(ctx, game, p) {
     ctx.translate(0, h * 0.06);
   }
   if (p.diveT > 0) {
-    ctx.rotate(dir * (1 - p.diveT / 0.62) * 1.15 * (p.diveDir || 1) * dir);
+    // A diving keeper lifts off the turf as well as tipping over.
+    const dive = 1 - p.diveT / 0.62;
+    ctx.translate(0, -Math.sin(dive * Math.PI * 0.92) * h * 0.17);
+    ctx.rotate(dir * dive * 1.15 * (p.diveDir || 1) * dir);
   }
   if (p.celebrate > 0) {
     ctx.translate(0, -Math.abs(Math.sin((0.9 - p.celebrate) * 14)) * h * 0.05);
@@ -722,7 +725,23 @@ export function drawPlayer(ctx, game, p) {
 
   // Arms.
   const shoulderY = torsoTop + h * 0.05;
-  if (p.celebrate > 0) {
+  if (p.diveT > 0) {
+    // Reaching for the corner: both arms and gloves stretch toward the ball.
+    const reach = h * 0.34 * (p.diveDir || 1) * dir;
+    for (const sgn of [-1, 1]) {
+      ctx.strokeStyle = kit;
+      ctx.lineWidth = h * 0.072;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sgn * torsoW * 0.7, shoulderY + h * 0.02);
+      ctx.lineTo(reach, shoulderY - h * 0.09 + sgn * h * 0.03);
+      ctx.stroke();
+      ctx.fillStyle = '#f2f6f8';
+      ctx.beginPath();
+      ctx.arc(reach + Math.sign(reach || 1) * h * 0.02, shoulderY - h * 0.09 + sgn * h * 0.03, h * 0.042, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (p.celebrate > 0) {
     for (const sgn of [-1, 1]) {
       ctx.strokeStyle = kit;
       ctx.lineWidth = h * 0.07;

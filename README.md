@@ -35,9 +35,14 @@ node serve.ts --port 8080   # then open http://localhost:8080
   press the ball carrier, goalkeepers dive, and defenders slide in with a spray of mud.
 - **Wet-pitch football:** the ball skids and bounces, shots rise with a shadow underneath, passes
   travel on an arc, and slide tackles throw mud.
-- **Full-time report:** final score, goal scorers with minutes, Man of the Match, and shots,
-  possession, fouls and saves. The crowd roars and does a wave when the ball crosses the line.
-- Fouls stop play for a free kick with a defensive wall, an aim arc and a curl meter.
+- **Full-time report:** final score, goal scorers with minutes, Man of the Match, shots,
+  possession, fouls and saves, plus a mini Monsoon Cup league table. The crowd roars, raises
+  its arms and does a wave when the ball crosses the line.
+- **Broadcast layer:** a live commentary ticker, named tactical callouts on the pitch
+  (`PRESS TRAP`, `OVERLAP RUN`, `SHAPED MOVE ×2`) and a tactic sheet on the cover.
+- Fouls stop play for a free kick with a defensive wall, an aim arc and a curl meter. The
+  screenshot set also stages a golden-goal penalty: taker on the spot, keeper set to dive and
+  a pressure meter.
 
 ## Repository
 
@@ -53,13 +58,13 @@ game/
   src/input.js        keyboard and mouse
   src/hud.js          scoreboard, meters, minimap, banners, full-time report
   src/audio.js        synthesised whistle, kicks, tackles and crowd
-  src/shots.js        deterministic states for the four screenshots
+  src/shots.js        deterministic states for the four screenshots (cover, rising shot, penalty, full-time)
 main.ts               builds /output: game/, screenshots/ and dossier.json
 serve.ts              tiny static server for game/
 shots.json            screenshot list
 ```
 
-Screenshots are real renders of the running game (`?shot=cover|goal|freekick|fulltime`).
+Screenshots are real renders of the running game (`?shot=cover|goal|penalty|fulltime`).
 
 ## Build the entry
 

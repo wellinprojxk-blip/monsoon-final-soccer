@@ -226,25 +226,34 @@ export function drawBall(ctx, game, ball) {
   const ground = project(ball.x, ball.z, 0);
   const p = project(ball.x, ball.z, ball.y);
 
-  // Shadow tightens and darkens as the ball comes down.
-  const shadowScale = 1 / (1 + ball.y * 0.55);
-  ctx.fillStyle = `rgba(8,26,20,${0.3 * shadowScale + 0.12})`;
+  // Shadow tightens and darkens as the ball comes down, but never disappears.
+  const shadowScale = Math.max(0.52, 1 / (1 + ball.y * 0.3));
+  ctx.fillStyle = `rgba(4,20,15,${0.36 * shadowScale + 0.2})`;
   ctx.beginPath();
-  ctx.ellipse(ground.x, ground.y + 1, 12 * ground.scale * shadowScale, 4.6 * ground.scale * shadowScale, 0, 0, Math.PI * 2);
+  ctx.ellipse(ground.x, ground.y + 1.5, 14.5 * ground.scale * shadowScale, 5.8 * ground.scale * shadowScale, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Flight trail.
-  for (let i = 0; i < ball.trail.length; i++) {
-    const t = ball.trail[i];
-    const tp = project(t.x, t.z, t.y);
-    const a = (i / ball.trail.length) * 0.5;
-    ctx.fillStyle = `rgba(255,255,255,${a})`;
-    ctx.beginPath();
-    ctx.arc(tp.x, tp.y, 8.5 * tp.scale * (0.4 + i / ball.trail.length), 0, Math.PI * 2);
-    ctx.fill();
+  // Flight trail: one tapered ribbon, never a row of look-alike balls.
+  if (ball.trail.length > 1) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 1; i < ball.trail.length; i++) {
+      const a = ball.trail[i - 1];
+      const b = ball.trail[i];
+      const pa = project(a.x, a.z, a.y);
+      const pb = project(b.x, b.z, b.y);
+      const t = i / ball.trail.length;
+      ctx.strokeStyle = `rgba(255,255,255,${0.12 + 0.48 * t * t})`;
+      ctx.lineWidth = Math.max(0.9, 8.5 * pb.scale * t);
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
-  const r = Math.max(3.4, 20 * p.scale);
+  const r = Math.max(4.4, 23 * p.scale);
   const g = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.4, r * 0.1, p.x, p.y, r);
   g.addColorStop(0, '#ffffff');
   g.addColorStop(0.65, '#f7faf7');
@@ -253,8 +262,8 @@ export function drawBall(ctx, game, ball) {
   ctx.beginPath();
   ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(88,104,98,0.5)';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(58,74,68,0.75)';
+  ctx.lineWidth = 1.3;
   ctx.stroke();
 
   // Classic panel hints, rotating with the spin.

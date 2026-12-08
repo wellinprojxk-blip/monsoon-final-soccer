@@ -1,7 +1,7 @@
 // hud.js — everything drawn over the pitch: the big scoreboard, stamina and press meters,
 // the minimap, the controls strip, goal banners and the full-time report.
-import { W, H, PITCH } from './pitch.js';
-import { possessionPct } from './match.js';
+import { W, H, PITCH, project } from './pitch.js';
+import { possessionPct, matchMinute } from './match.js';
 
 const FONT = '"Arial Black", "DejaVu Sans", "Segoe UI", sans-serif';
 const MONO = '"DejaVu Sans Mono", "Consolas", monospace';
@@ -30,13 +30,6 @@ function text(ctx, str, x, y, size, color, opts = {}) {
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
   ctx.shadowColor = 'transparent';
-}
-
-function timeLabel(clock) {
-  const c = Math.max(0, clock);
-  const m = Math.floor(c / 60);
-  const s = Math.floor(c % 60);
-  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 function bar(ctx, x, y, w, h, value, colors, bg = 'rgba(3,16,20,0.65)') {
@@ -92,7 +85,7 @@ export function drawScoreboard(ctx, game) {
   rr(ctx, W / 2 - 92, y + 12, 184, h - 24, 9);
   ctx.fill();
   text(ctx, `${m.score[0]} - ${m.score[1]}`, W / 2, y + 56, 42, '#ffffff', { align: 'center', blur: 10 });
-  text(ctx, `${timeLabel(m.clock)}  \u00b7  ${m.half === 1 ? '1ST HALF' : '2ND HALF'}`, W / 2, y + 79, 12, 'rgba(210,236,244,0.85)', {
+  text(ctx, `${matchMinute(game)}'  \u00b7  ${m.half === 1 ? '1ST HALF' : '2ND HALF'}`, W / 2, y + 79, 12, 'rgba(210,236,244,0.85)', {
     align: 'center',
     mono: true,
     shadow: false,
@@ -114,6 +107,148 @@ export function drawScoreboard(ctx, game) {
     ctx.arc(x + w - 28 - i * 11, y + 77, 3, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+// A single, readable broadcast line: minute, then what just happened.
+export function drawCommentary(ctx, game) {
+  const c = game.commentary;
+  if (!c) return;
+  const x = 250;
+  const y = 112;
+  const w = 1008;
+  const h = 32;
+  const g = ctx.createLinearGradient(x, y, x, y + h);
+  g.addColorStop(0, 'rgba(8,25,33,0.92)');
+  g.addColorStop(1, 'rgba(4,14,20,0.92)');
+  ctx.fillStyle = g;
+  rr(ctx, x, y, w, h, 7);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,206,120,0.32)';
+  ctx.lineWidth = 1.2;
+  rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 7);
+  ctx.stroke();
+
+  ctx.fillStyle = '#c62b22';
+  rr(ctx, x + 8, y + 7, 42, 18, 4);
+  ctx.fill();
+  text(ctx, 'LIVE', x + 29, y + 20, 9, '#fff6ef', { align: 'center', mono: true, shadow: false });
+  text(ctx, `${c.minute}'`, x + 62, y + 21, 13, '#ffd27a', { mono: true, blur: 3 });
+  text(ctx, c.text, x + 96, y + 21, 12.5, '#eefaff', { mono: true, shadow: false });
+}
+
+// The tactic sheet: formation and the two patterns drawn on the pitch below.
+export function drawTactics(ctx, game) {
+  const t = game.tactics;
+  if (!t) return;
+  const x = 22;
+  const y = 112;
+  const w = 208;
+  const h = 94;
+  ctx.fillStyle = 'rgba(6,19,26,0.92)';
+  rr(ctx, x, y, w, h, 9);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,206,120,0.42)';
+  ctx.lineWidth = 1.2;
+  rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 9);
+  ctx.stroke();
+  ctx.fillStyle = '#ff8c2a';
+  rr(ctx, x + 10, y + 10, 3, 12, 1.5);
+  ctx.fill();
+  text(ctx, 'TACTICS  \u00b7  PELANGI FC', x + 20, y + 21, 8.5, 'rgba(255,214,150,0.95)', { mono: true, shadow: false });
+  text(ctx, t.formation, x + 10, y + 43, 14.5, '#ffffff', { blur: 4 });
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x + 10, y + 52);
+  ctx.lineTo(x + w - 10, y + 52);
+  ctx.stroke();
+  t.calls.forEach((call, i) => {
+    const cy = y + 62 + i * 16;
+    ctx.fillStyle = 'rgba(255,206,120,0.14)';
+    rr(ctx, x + 10, cy, w - 20, 12, 3);
+    ctx.fill();
+    const num = String(i + 1).padStart(2, '0');
+    text(ctx, num, x + 16, cy + 9.5, 8, '#ffce7a', { mono: true, shadow: false });
+    text(ctx, call, x + 34, cy + 9.5, 8.8, '#e8f6fb', { mono: true, shadow: false });
+  });
+}
+
+// Named systems with a leader line to the players running them.
+export function drawCallouts(ctx, game) {
+  const list = game.callouts;
+  if (!list) return;
+  for (const c of list) {
+    const anchor = project(c.x, c.z, c.h || 0);
+    ctx.font = `bold 14.5px ${FONT}`;
+    const labelW = ctx.measureText(c.label).width;
+    ctx.font = `bold 9.5px ${MONO}`;
+    const subW = ctx.measureText(c.sub || '').width;
+    const bw = Math.max(labelW, subW) + 28;
+    const bh = 38;
+    const bx = Math.max(10, Math.min(W - bw - 10, anchor.x + (c.dx || 0)));
+    const by = Math.max(152, Math.min(H - 70, anchor.y + (c.dy || 0)));
+
+    // Leader line from the nearest edge to the world anchor.
+    const edgeX = anchor.x < bx ? bx : anchor.x > bx + bw ? bx + bw : bx + bw / 2;
+    const edgeY = by + bh / 2;
+    ctx.strokeStyle = 'rgba(255,214,122,0.7)';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(edgeX, edgeY);
+    ctx.lineTo(anchor.x, anchor.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ffe28a';
+    ctx.beginPath();
+    ctx.arc(anchor.x, anchor.y, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(6,19,26,0.9)';
+    rr(ctx, bx, by, bw, bh, 6);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,206,120,0.65)';
+    ctx.lineWidth = 1.2;
+    rr(ctx, bx + 0.5, by + 0.5, bw - 1, bh - 1, 6);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,206,120,0.9)';
+    ctx.fillRect(bx + 6, by + 7, 2.5, bh - 14);
+    text(ctx, c.label, bx + 14, by + 17, 14.5, '#ffffff', { blur: 3 });
+    if (c.sub) text(ctx, c.sub, bx + 14, by + 31, 9.5, '#ffd27a', { mono: true, shadow: false });
+  }
+}
+
+// Penalty pressure: the whole stand holding its breath.
+export function drawPressureMeter(ctx, game) {
+  if (game.mode !== 'penalty') return;
+  const w = 344;
+  const h = 70;
+  const x = W / 2 - w / 2;
+  const y = 632;
+  const p = Math.max(0, Math.min(1, game.pressure || 0));
+  ctx.fillStyle = 'rgba(5,17,23,0.9)';
+  rr(ctx, x, y, w, h, 10);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,120,80,0.5)';
+  ctx.lineWidth = 1.3;
+  rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 10);
+  ctx.stroke();
+  text(ctx, 'PRESSURE', x + 14, y + 20, 10, 'rgba(255,200,170,0.85)', { mono: true, shadow: false });
+  text(ctx, `${Math.round(p * 100)}%`, x + w - 14, y + 21, 16, '#ff7d5a', { align: 'right', mono: true, blur: 5 });
+  bar(ctx, x + 14, y + 26, w - 28, 9, p, ['#2fbf5e', '#ffd24a', '#ff4a35'], 'rgba(3,16,20,0.85)');
+  ctx.fillStyle = '#ffffff';
+  const mx = x + 14 + (w - 28) * p;
+  ctx.beginPath();
+  ctx.moveTo(mx, y + 24);
+  ctx.lineTo(mx - 4, y + 19);
+  ctx.lineTo(mx + 4, y + 19);
+  ctx.closePath();
+  ctx.fill();
+  text(ctx, 'DEWA MAHENDRA  \u00b7  GOLDEN GOAL  \u00b7  12,400 HOLDING THEIR BREATH', W / 2, y + 56, 8.6, 'rgba(230,246,251,0.85)', {
+    align: 'center',
+    mono: true,
+    shadow: false,
+  });
 }
 
 export function drawMeters(ctx, game) {
@@ -303,6 +438,61 @@ export function drawBanner(ctx, game) {
       ctx.fillStyle = '#f4fbff';
       ctx.fillText(b.sub, 0, 76);
     }
+    ctx.restore();
+    return;
+  }
+
+  // Golden-goal penalty: the loudest strip on the board.
+  if (game.mode === 'penalty') {
+    const pulse = 0.88 + Math.sin(game.time * 4.2) * 0.12;
+    const bw = 430;
+    const bh = 52;
+    const bx = W / 2 - bw / 2;
+    const by = 106;
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    const pg = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+    pg.addColorStop(0, 'rgba(74,12,8,0.95)');
+    pg.addColorStop(0.5, 'rgba(28,10,12,0.95)');
+    pg.addColorStop(1, 'rgba(74,12,8,0.95)');
+    ctx.fillStyle = pg;
+    rr(ctx, bx, by, bw, bh, 9);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,206,110,0.85)';
+    ctx.lineWidth = 1.6;
+    rr(ctx, bx + 0.5, by + 0.5, bw - 1, bh - 1, 9);
+    ctx.stroke();
+    // Hazard stripes at both ends.
+    ctx.save();
+    rr(ctx, bx, by, 34, bh, 9);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(255,196,80,0.4)';
+    ctx.lineWidth = 6;
+    for (let i = -2; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(bx + i * 12, by + bh);
+      ctx.lineTo(bx + i * 12 + bh, by);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save();
+    rr(ctx, bx + bw - 34, by, 34, bh, 9);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(255,196,80,0.4)';
+    ctx.lineWidth = 6;
+    for (let i = -2; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(bx + bw - 34 + i * 12, by + bh);
+      ctx.lineTo(bx + bw - 34 + i * 12 + bh, by);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.fillStyle = '#ff4a35';
+    ctx.beginPath();
+    ctx.arc(bx + 50, by + bh / 2, 4, 0, Math.PI * 2);
+    ctx.fill();
+    text(ctx, 'PENALTY', bx + 62, by + 34, 25, '#ffd76a', { blur: 8 });
+    text(ctx, '\u2014  GOLDEN GOAL', bx + 200, by + 34, 13.5, '#fff4ea', { blur: 4 });
     ctx.restore();
     return;
   }
@@ -508,6 +698,41 @@ export function drawFulltime(ctx, game) {
     text(ctx, String(row[2]), W / 2 + 68, y, 14, '#b9dcff', { align: 'left', mono: true, shadow: false });
   });
 
+  // Mini league table: where this final leaves the Monsoon Cup.
+  const table = game.league || [
+    { team: 'PELANGI FC', played: 6, points: 18, team_id: 0 },
+    { team: 'PETIR UNITED', played: 6, points: 15, team_id: 1 },
+    { team: 'BORNEO STORM', played: 6, points: 13, team_id: 2 },
+  ];
+  const lx = px + pw - 302;
+  const lw = 250;
+  let ly = py + 464;
+  ctx.fillStyle = 'rgba(255,255,255,0.035)';
+  rr(ctx, lx - 12, ly - 14, lw + 24, 84, 8);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.lineWidth = 1;
+  rr(ctx, lx - 11.5, ly - 13.5, lw + 23, 83, 8);
+  ctx.stroke();
+  text(ctx, 'MONSOON CUP  \u00b7  TABLE', lx, ly, 9, 'rgba(170,210,222,0.85)', { mono: true, shadow: false });
+  text(ctx, 'P', lx + 168, ly, 8.5, 'rgba(170,210,222,0.6)', { mono: true, shadow: false, align: 'right' });
+  text(ctx, 'PTS', lx + lw, ly, 8.5, 'rgba(170,210,222,0.6)', { mono: true, shadow: false, align: 'right' });
+  ly += 12;
+  table.forEach((row, i) => {
+    const ry = ly + i * 20;
+    const isPelangi = row.team_id === 0;
+    if (isPelangi) {
+      ctx.fillStyle = 'rgba(255,140,42,0.14)';
+      rr(ctx, lx - 10, ry, lw + 16, 18, 4);
+      ctx.fill();
+    }
+    ctx.fillStyle = isPelangi ? '#ffb46a' : '#b9dcff';
+    ctx.fillRect(lx - 10, ry + 4, 2.5, 11);
+    text(ctx, row.team, lx + 2, ry + 13, 9.8, isPelangi ? '#fff2e2' : '#dcecf4', { mono: true, shadow: false });
+    text(ctx, String(row.played), lx + 168, ry + 13, 9, 'rgba(210,236,244,0.7)', { mono: true, shadow: false, align: 'right' });
+    text(ctx, String(row.points), lx + lw, ry + 13, 10, isPelangi ? '#ffd27a' : '#dcecf4', { mono: true, shadow: false, align: 'right' });
+  });
+
   text(ctx, 'R  PLAY AGAIN', W / 2, py + ph - 18, 11, 'rgba(255,255,255,0.55)', { align: 'center', mono: true, shadow: false });
 }
 
@@ -520,6 +745,10 @@ export function drawHUD(ctx, game) {
   drawMeters(ctx, game);
   drawMinimap(ctx, game);
   drawBanner(ctx, game);
+  drawCommentary(ctx, game);
+  drawTactics(ctx, game);
+  drawCallouts(ctx, game);
   drawCurlMeter(ctx, game);
+  drawPressureMeter(ctx, game);
   drawControls(ctx);
 }

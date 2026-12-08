@@ -230,6 +230,28 @@ export function drawStands(ctx, time, hype = 0) {
     ctx.beginPath();
     ctx.arc(p.x, p.y - p.r * 0.85 + bob + wave, p.r * 0.62, 0, Math.PI * 2);
     ctx.fill();
+    // Arms up when the stand is celebrating: a proper monsoon wave.
+    if (hype > 0.45) {
+      const reach = (0.55 + 0.45 * Math.sin(p.phase + time * 3.1)) * hype;
+      const baseY = p.y + bob + wave - p.r * 0.4;
+      const armY = baseY - p.r * (1.6 + reach * 2.4);
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = Math.max(1, p.r * 0.44);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p.x - p.r * 0.7, baseY);
+      ctx.lineTo(p.x - p.r * 1.55, armY);
+      ctx.moveTo(p.x + p.r * 0.7, baseY);
+      ctx.lineTo(p.x + p.r * 1.55, armY);
+      ctx.stroke();
+      ctx.fillStyle = p.skin;
+      ctx.beginPath();
+      ctx.arc(p.x - p.r * 1.55, armY, p.r * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(p.x + p.r * 1.55, armY, p.r * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
     // Camera flashes when the crowd is up.
     if (hype > 0.45) {
       const flick = Math.sin(i * 78.233 + time * 6.7);
@@ -284,6 +306,26 @@ export function drawStands(ctx, time, hype = 0) {
     ctx.beginPath();
     ctx.arc(p.x, p.y - p.r * 0.95 + wave, p.r * 0.58, 0, Math.PI * 2);
     ctx.fill();
+    if (hype > 0.45) {
+      const baseY = p.y + wave - p.r * 0.5;
+      const armY = baseY - p.r * (2.4 + 1.6 * hype);
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = Math.max(1.4, p.r * 0.4);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p.x - p.r * 0.7, baseY);
+      ctx.lineTo(p.x - p.r * 1.5, armY);
+      ctx.moveTo(p.x + p.r * 0.7, baseY);
+      ctx.lineTo(p.x + p.r * 1.5, armY);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(232,185,143,0.95)';
+      ctx.beginPath();
+      ctx.arc(p.x - p.r * 1.5, armY, p.r * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(p.x + p.r * 1.5, armY, p.r * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
